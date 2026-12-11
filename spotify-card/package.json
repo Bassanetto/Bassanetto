@@ -1,0 +1,14 @@
+{
+  "name": "spotify-card",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Card 'tocando agora' do Spotify para o README do perfil",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "autorizar": "node autorizar.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

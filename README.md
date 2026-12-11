@@ -39,7 +39,7 @@
   <img src="assets/perfil/album-light.svg" width="100%" alt="Álbum Full-stack: horas de código por linguagem como faixas">
 </picture>
 
-<a href="https://spotify-github-profile.kittinanx.com/api/view?uid=2kns6bq5qbajdygt17yduvi9h&redirect=true"><img src="https://spotify-github-profile.kittinanx.com/api/view?uid=2kns6bq5qbajdygt17yduvi9h&cover_image=true&theme=novatorem&show_offline=true&background_color=121212&interchange=true&bar_color=fb8c00&bar_color_cover=false" alt="Tocando agora no Spotify" /></a>
+<a href="https://spotify-card-production.up.railway.app/open"><picture><source media="(prefers-color-scheme: dark)" srcset="https://spotify-card-production.up.railway.app/now-playing.svg?theme=dark"><img src="https://spotify-card-production.up.railway.app/now-playing.svg?theme=light" width="100%" alt="Tocando agora no Spotify"></picture></a>
 
 <br/>
 
