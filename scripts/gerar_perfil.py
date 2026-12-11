@@ -396,7 +396,7 @@ SECOES = {
     "secao-3": ("03", "PLAYLIST", "Trilha sonora",
                 ["Se a carreira fosse um álbum, seria esse. Logo abaixo, o que está tocando de verdade."]),
     "secao-4": ("04", "PARCERIA", "Com o Claude",
-                ["Meu par de programação nos projetos recentes, inclusive neste perfil."]),
+                ["Uma sessão de verdade: foi assim que este perfil nasceu."]),
     "secao-5": ("05", "CONTATO", "Bora conversar", ["Me chama em qualquer um desses."]),
 }
 
@@ -440,49 +440,60 @@ SPRITE = [  # Claudinho em pixel art (e = olho)
 PES = [3, 5, 7, 9]
 
 
-def svg_claude(r, t):
-    p, ox, oy = 13, 44, 100
+def claudinho(ox, oy, p, t):
     corpo, olhos = [], []
     for lin, linha in enumerate(SPRITE):
         for col, ch in enumerate(linha):
             x, y = ox + col * p, oy + lin * p
-            if ch == "#":
-                corpo.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
-            elif ch == "e":
-                olhos.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+            (olhos if ch == "e" else corpo if ch == "#" else []).append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
     pes = "".join(f'<rect class="pe{i % 2}" x="{ox + (c - 1) * p}" y="{oy + len(SPRITE) * p}" width="{p}" height="{p}"/>'
                   for i, c in enumerate(PES))
+    return (f'<g class="boneco" shape-rendering="crispEdges"><g fill="{t["laranja"]}">{"".join(corpo)}{pes}</g>'
+            f'<g class="olhar"><g class="olho" fill="{t["disco"]}">{"".join(olhos)}</g></g></g>')
 
-    h = int(r["claude_seg"] // 3600)
-    m = int(r["claude_seg"] % 3600 // 60)
+
+def svg_claude(r, t):
+    h, m = int(r["claude_seg"] // 3600), int(r["claude_seg"] % 3600 // 60)
     modelo, mpct = (r["modelos"][0] if r["modelos"] else ("Claude", 100))
     cl = r["claude"]
-    desde = f'{MESES[cl["desde"].month - 1]}/{str(cl["desde"].year)[2:]}' if cl["desde"] else "—"
-    tiles = [(f"{h}h{m:02d}", "no Claude Code"), (escape(modelo), f"{mpct:.0f}% do uso de IA"),
-             (str(cl["commits"]) if cl["commits"] is not None else "—", "commits coautorados"), (desde, "parceria desde")]
-    blocos = "".join(
-        f'<rect x="{270 + i*136}" y="66" width="128" height="84" rx="6" fill="{t["painel"]}" stroke="{t["borda"]}"/>'
-        f'<text x="{284 + i*136}" y="106" class="s lar" font-size="26" font-weight="600">{v}</text>'
-        f'<text x="{284 + i*136}" y="132" class="s mut" font-size="12">{rot}</text>'
-        for i, (v, rot) in enumerate(tiles))
+    commits = cl["commits"] if cl["commits"] is not None else "vários"
+    desde = f'{MESES[cl["desde"].month - 1].lower()}/{cl["desde"].year}' if cl["desde"] else "agora"
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="820" height="214" viewBox="0 0 820 214">
-<defs>
-<clipPath id="digita"><rect class="dig" x="30" y="20" width="0" height="44"/></clipPath>
-{estilo_base(t, ".boneco{animation:pula 1.6s ease-in-out infinite}@keyframes pula{50%{transform:translateY(-6px)}}"
+    ok = f'<tspan fill="{t["verde"]}">✓</tspan>'
+    seta = '<tspan class="mut">  ⎿ </tspan>'
+    voce = lambda s: f'<tspan class="lar" font-weight="700">&gt; </tspan><tspan class="fg">{s}</tspan>'
+    claude = lambda s: f'<tspan class="lar">● </tspan><tspan class="fg">{s}</tspan>'
+    linhas = [
+        voce("bora deixar meu README do GitHub mais bonito?"),
+        claude("Bora! Li seu LinkedIn, testei cada widget e desenhei tudo do zero."),
+        f'{seta}{ok}<tspan class="mut"> {r["artes"]} artes geradas, em tema claro e escuro</tspan>',
+        f'{seta}{ok}<tspan class="mut"> {commits} commits coautorados no GitHub</tspan>',
+        f'{seta}{ok}<tspan class="mut"> {h}h{m:02d} de Claude Code lado a lado · {mpct:.0f}% {escape(modelo)}</tspan>',
+        f'{seta}{ok}<tspan class="mut"> parceria desde {desde}</tspan>',
+        "",
+        voce("e agora?"),
+        claude("Agora é só codar. Eu fico aqui em cima, de olho. 👀"),
+    ]
+    y0, lh, topo = 150, 23, 82
+    corpo = "".join(f'<text x="28" y="{y0 + i*lh}" class="m l" style="animation-delay:{0.4 + i*0.45:.2f}s" xml:space="preserve">{l}</text>'
+                    for i, l in enumerate(linhas) if l)
+    yc = y0 + (len(linhas) - 1) * lh
+    altura = yc + 40
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="820" height="{altura}" viewBox="0 0 820 {altura}">
+<defs>{estilo_base(t, ".boneco{animation:pula 2.4s ease-in-out infinite}@keyframes pula{0%,100%{transform:translateY(0)}40%,60%{transform:translateY(-7px)}}"
              ".olho{transform-box:fill-box;transform-origin:center;animation:pisca 4s infinite}@keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}"
-             ".pe0{animation:anda .5s steps(1) infinite}.pe1{animation:anda .5s steps(1) infinite reverse}@keyframes anda{50%{transform:translateY(-4px)}}"
-             ".brilho{transform-box:fill-box;transform-origin:center;animation:gira 3s ease-in-out infinite}@keyframes gira{50%{transform:rotate(45deg) scale(.6);opacity:.5}}"
-             ".dig{animation:texto 4s steps(14) infinite}@keyframes texto{0%{width:0}45%,85%{width:180px}100%{width:180px}}")}
-</defs>
-<rect x="24" y="18" width="204" height="44" rx="10" fill="{t['painel']}" stroke="{t['borda']}"/>
-<path d="M92 61.5 L104 76 L112 61.5" fill="{t['painel']}" stroke="{t['borda']}"/><path d="M93 60 H111" stroke="{t['painel']}" stroke-width="3"/>
-<text x="40" y="46" class="m fg" font-size="15" clip-path="url(#digita)">bora codar? ✨</text>
-<g class="boneco" shape-rendering="crispEdges"><g fill="{t['laranja']}">{"".join(corpo)}{pes}</g><g class="olho" fill="{t['disco']}">{"".join(olhos)}</g></g>
-<path class="brilho" d="M206 96 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" fill="{t['laranja']}"/>
-<text x="270" y="44" class="s fg" font-size="24" font-weight="700">Claude <tspan class="mut" font-size="15" font-weight="400">· meu par de programação</tspan></text>
-{blocos}
-<text x="270" y="184" class="m mut" font-size="12">// este perfil foi escrito a quatro mãos (e alguns milhares de tokens)</text>
+             ".olhar{animation:olha 7s steps(1) infinite}@keyframes olha{0%,60%{transform:translateX(0)}62%,78%{transform:translateX(-8px)}80%,100%{transform:translateX(0)}}"
+             ".pe0{animation:anda .6s steps(1) infinite}.pe1{animation:anda .6s steps(1) infinite reverse}@keyframes anda{50%{transform:translateY(-3px)}}"
+             ".l{opacity:0;animation:surge .35s ease-out forwards}@keyframes surge{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}"
+             f".cur{{opacity:0;animation:surge .1s {0.4 + len(linhas)*0.45:.2f}s forwards,c 1.1s {0.5 + len(linhas)*0.45:.2f}s steps(1) infinite}}@keyframes c{{50%{{fill-opacity:0}}}}")}</defs>
+{claudinho(650, topo - 46, 10, t)}
+<rect x=".5" y="{topo}.5" width="819" height="{altura - topo - 1}" rx="8" fill="{t['painel']}" stroke="{t['borda']}"/>
+<g fill="{t['laranja']}" shape-rendering="crispEdges" class="maos"><rect x="660" y="{topo - 4}" width="20" height="9"/><rect x="740" y="{topo - 4}" width="20" height="9"/></g>
+<path d="M.5 {topo + 36}.5h819" stroke="{t['borda']}"/>
+<text x="20" y="{topo + 23}" class="s fg" font-size="13"><tspan class="lar" font-size="15">✻</tspan>  <tspan font-weight="600">Claude Code</tspan><tspan class="mut">  ·  sessão: README do perfil</tspan></text>
+<text x="800" y="{topo + 23}" text-anchor="end" class="m mut" font-size="11">{escape(modelo.lower())} · ~/Bassanetto</text>
+<g font-size="13">{corpo}</g>
+<rect x="{28 + 7.8*len("● Agora é só codar. Eu fico aqui em cima, de olho. 👀") + 14:.0f}" y="{yc - 12}" width="8" height="15" fill="{t['laranja']}" class="cur"/>
 </svg>"""
 
 
@@ -493,6 +504,7 @@ def main():
     os.makedirs(saida, exist_ok=True)
     r = resumir(dados_github(), dados_wakatime())
     for tema, t in TEMAS.items():
+        r["artes"] = 2 * (5 + len(SECOES) + len(BOTOES))  # 5 artes principais + seções + botões, nos 2 temas
         artes = {"intro": svg_intro(r, t), "home-broker": svg_broker(r, t),
                  "codigo": svg_codigo(r, t), "album": svg_album(r, t), "claude": svg_claude(r, t)}
         artes.update({nome: svg_secao(*dados, t) for nome, dados in SECOES.items()})
