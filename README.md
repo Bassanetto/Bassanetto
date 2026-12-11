@@ -45,7 +45,19 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/perfil/secao-4-dark.svg">
-  <img src="assets/perfil/secao-4-light.svg" width="100%" alt="04 / Contato: Bora conversar.">
+  <img src="assets/perfil/secao-4-light.svg" width="100%" alt="04 / Parceria: Com o Claude. Meu par de programação nos projetos recentes, inclusive neste perfil.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/perfil/claude-dark.svg">
+  <img src="assets/perfil/claude-light.svg" width="100%" alt="Claudinho animado e estatísticas de uso do Claude: horas no Claude Code, modelo mais usado, commits coautorados e desde quando">
+</picture>
+
+<br/>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/perfil/secao-5-dark.svg">
+  <img src="assets/perfil/secao-5-light.svg" width="100%" alt="05 / Contato: Bora conversar.">
 </picture>
 
 <a href="https://www.linkedin.com/in/bassanetto/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/perfil/botao-linkedin-dark.svg"><img src="assets/perfil/botao-linkedin-light.svg" height="40" alt="LinkedIn"></picture></a> <a href="mailto:gustavo.almeidabassanetto@gmail.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/perfil/botao-email-dark.svg"><img src="assets/perfil/botao-email-light.svg" height="40" alt="E-mail"></picture></a> <a href="https://www.instagram.com/gustavo_bassanetto"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/perfil/botao-instagram-dark.svg"><img src="assets/perfil/botao-instagram-light.svg" height="40" alt="Instagram"></picture></a> <a href="https://discord.gg/4GQkjkZFEQ"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/perfil/botao-discord-dark.svg"><img src="assets/perfil/botao-discord-light.svg" height="40" alt="Discord"></picture></a>

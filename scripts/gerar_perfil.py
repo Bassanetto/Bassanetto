@@ -13,6 +13,7 @@ Só usa a biblioteca padrão do Python.
 import json
 import os
 import sys
+import urllib.parse
 import urllib.request
 from collections import OrderedDict
 from datetime import date, datetime, timedelta
@@ -88,12 +89,27 @@ def dados_github():
             "total_carreira": total_carreira}
 
 
+def dados_claude():
+    """Commits públicos coautorados com o Claude (busca do GitHub)."""
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    q = urllib.parse.quote(f'author:{GITHUB_USER} "Co-Authored-By: Claude"')
+    try:
+        r = http_json(f"https://api.github.com/search/commits?q={q}&sort=author-date&order=asc&per_page=1",
+                      headers={"Authorization": f"bearer {token}", "Accept": "application/vnd.github+json"})
+        desde = date.fromisoformat(r["items"][0]["commit"]["author"]["date"][:10]) if r["items"] else None
+        return {"commits": r["total_count"], "desde": desde}
+    except Exception as e:  # a busca às vezes falha por limite; não derruba o resto
+        print(f"aviso: busca de commits falhou ({e})")
+        return {"commits": None, "desde": None}
+
+
 def dados_wakatime():
     d = http_json(f"https://wakatime.com/api/v1/users/{WAKATIME_USER}/stats/all_time")["data"]
     return {
         "segundos": d["total_seconds"],
         "linguagens": [(l["name"], l["total_seconds"], l["percent"]) for l in d["languages"]],
         "editores": [(e["name"], e["total_seconds"]) for e in d["editors"]],
+        "modelos": [(m["name"], m["percent"]) for m in (d.get("ai_models") or [])],
     }
 
 
@@ -144,6 +160,8 @@ def resumir(gh, wk):
         melhor=max(gh["dias"], key=lambda x: x[1]), top=top, ult70=[c for _, c in gh["dias"][-70:]],
         outros=max(0.0, 100 - sum(p for _, _, p in top)), horas_total=wk["segundos"],
         editor=wk["editores"][0] if wk["editores"] else ("VS Code", 0),
+        claude_seg=next((s for n, s in wk["editores"] if n == "Claude Code"), 0),
+        modelos=wk["modelos"], claude=dados_claude(),
         anos=(date.today() - CARREIRA_DESDE).days // 365,
     )
 
@@ -227,6 +245,16 @@ def svg_broker(r, t):
 
 # ---------------------------------------------------------------- arte 2: código C# (bloco de código do GitHub)
 
+STACK = [  # do LinkedIn e dos repositórios
+    ("Linguagens", ["C#", "TypeScript", "JavaScript", "Python", "Java", "SQL"]),
+    ("Backend", [".NET", "Node.js", "REST APIs", "Swagger"]),
+    ("Frontend", ["Angular", "React", "Ionic", "React Native", "SCSS"]),
+    ("Dados", ["SQL Server", "PostgreSQL", "MySQL"]),
+    ("Infra", ["AWS", "Docker", "CI/CD", "Git"]),
+    ("Testes", ["Cypress", "TDD", "BDD"]),
+    ("Arquitetura", ["Microsserviços", "CQRS", "DDD", "Clean Architecture"]),
+]
+
 def svg_codigo(r, t):
     d, c = r["melhor"]
 
@@ -252,14 +280,12 @@ def svg_codigo(r, t):
         com(f"// compilando desde {CARREIRA_DESDE.year}, sem warnings (quase)"),
         f'{kw("public record")} {ent("Developer")}{fg("(")}{kw("string")} {var("Nome")} {fg("=")} {s("Gustavo Bassanetto")}{fg(")")}',
         fg("{"),
-        f'    {kw("public string")}{fg("[]")} {var("Backend")}  {fg("=&gt;")} {arr("C#", ".NET", "CQRS", "DDD")}',
-        f'    {kw("public string")}{fg("[]")} {var("Frontend")} {fg("=&gt;")} {arr("Angular", "TypeScript", "Ionic")}',
-        f'    {kw("public string")}{fg("[]")} {var("Infra")}    {fg("=&gt;")} {arr("AWS", "Docker", "PostgreSQL")}',
+        *[f'    {kw("public string")}{fg("[]")} {var(nome.ljust(11))} {fg("=&gt;")} {arr(*itens)}' for nome, itens in STACK],
         "",
-        f'    {kw("public int")} {var("Microsservicos")} {fg("=&gt;")} {num("50")}{fg(";")}',
-        f'    {kw("public int")} {var("Contribuicoes")}  {fg("=&gt;")} {num(milhar(r["total_carreira"], "_"))}{fg(";")}  {com(f"// desde {CARREIRA_DESDE.year}")}',
-        f'    {kw("public int")} {var("Sequencia")}      {fg("=&gt;")} {num(r["sequencia"])}{fg(";")}     {com("// dias seguidos 🔥")}',
-        f'    {kw("public")} {ent("DateOnly")} {var("MelhorDia")} {fg("=&gt;")} {kw("new")}{fg("(")}{num(d.year)}{fg(", ")}{num(d.month)}{fg(", ")}{num(d.day)}{fg(");")} {com(f"// {c} contribuições")}',
+        f'    {kw("public int")} {var("MicrosservicosEntregues")} {fg("=&gt;")} {num("50")}{fg(";")}  {com("// plataforma de onboarding, do zero")}',
+        f'    {kw("public int")} {var("Contribuicoes")}           {fg("=&gt;")} {num(milhar(r["total_carreira"], "_"))}{fg(";")}  {com(f"// no GitHub, desde {CARREIRA_DESDE.year}")}',
+        f'    {kw("public int")} {var("SequenciaAtual")}          {fg("=&gt;")} {num(r["sequencia"])}{fg(";")}     {com("// dias seguidos 🔥")}',
+        f'    {kw("public")} {ent("DateOnly")} {var("MelhorDia")}          {fg("=&gt;")} {kw("new")}{fg("(")}{num(d.year)}{fg(", ")}{num(d.month)}{fg(", ")}{num(d.day)}{fg(");")} {com(f"// {c} contribuições")}',
         fg("}"),
     ]
     y0, lh = 64, 21
@@ -369,7 +395,9 @@ SECOES = {
                  "contribuições mês a mês e onde investi minhas horas de código, segundo a WakaTime."]),
     "secao-3": ("03", "PLAYLIST", "Trilha sonora",
                 ["Se a carreira fosse um álbum, seria esse. Logo abaixo, o que está tocando de verdade."]),
-    "secao-4": ("04", "CONTATO", "Bora conversar", ["Me chama em qualquer um desses."]),
+    "secao-4": ("04", "PARCERIA", "Com o Claude",
+                ["Meu par de programação nos projetos recentes, inclusive neste perfil."]),
+    "secao-5": ("05", "CONTATO", "Bora conversar", ["Me chama em qualquer um desses."]),
 }
 
 
@@ -399,6 +427,65 @@ def svg_botao(rotulo, t):
 </svg>'''
 
 
+# ---------------------------------------------------------------- arte: parceria com o Claude
+
+SPRITE = [  # Claudinho em pixel art (e = olho)
+    "..#######..",
+    ".#########.",
+    ".##e###e##.",
+    ".##e###e##.",
+    "###########",
+    ".#########.",
+]
+PES = [3, 5, 7, 9]
+
+
+def svg_claude(r, t):
+    p, ox, oy = 13, 44, 100
+    corpo, olhos = [], []
+    for lin, linha in enumerate(SPRITE):
+        for col, ch in enumerate(linha):
+            x, y = ox + col * p, oy + lin * p
+            if ch == "#":
+                corpo.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+            elif ch == "e":
+                olhos.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+    pes = "".join(f'<rect class="pe{i % 2}" x="{ox + (c - 1) * p}" y="{oy + len(SPRITE) * p}" width="{p}" height="{p}"/>'
+                  for i, c in enumerate(PES))
+
+    h = int(r["claude_seg"] // 3600)
+    m = int(r["claude_seg"] % 3600 // 60)
+    modelo, mpct = (r["modelos"][0] if r["modelos"] else ("Claude", 100))
+    cl = r["claude"]
+    desde = f'{MESES[cl["desde"].month - 1]}/{str(cl["desde"].year)[2:]}' if cl["desde"] else "—"
+    tiles = [(f"{h}h{m:02d}", "no Claude Code"), (escape(modelo), f"{mpct:.0f}% do uso de IA"),
+             (str(cl["commits"]) if cl["commits"] is not None else "—", "commits coautorados"), (desde, "parceria desde")]
+    blocos = "".join(
+        f'<rect x="{270 + i*136}" y="66" width="128" height="84" rx="6" fill="{t["painel"]}" stroke="{t["borda"]}"/>'
+        f'<text x="{284 + i*136}" y="106" class="s lar" font-size="26" font-weight="600">{v}</text>'
+        f'<text x="{284 + i*136}" y="132" class="s mut" font-size="12">{rot}</text>'
+        for i, (v, rot) in enumerate(tiles))
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="820" height="214" viewBox="0 0 820 214">
+<defs>
+<clipPath id="digita"><rect class="dig" x="30" y="20" width="0" height="44"/></clipPath>
+{estilo_base(t, ".boneco{animation:pula 1.6s ease-in-out infinite}@keyframes pula{50%{transform:translateY(-6px)}}"
+             ".olho{transform-box:fill-box;transform-origin:center;animation:pisca 4s infinite}@keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}"
+             ".pe0{animation:anda .5s steps(1) infinite}.pe1{animation:anda .5s steps(1) infinite reverse}@keyframes anda{50%{transform:translateY(-4px)}}"
+             ".brilho{transform-box:fill-box;transform-origin:center;animation:gira 3s ease-in-out infinite}@keyframes gira{50%{transform:rotate(45deg) scale(.6);opacity:.5}}"
+             ".dig{animation:texto 4s steps(14) infinite}@keyframes texto{0%{width:0}45%,85%{width:180px}100%{width:180px}}")}
+</defs>
+<rect x="24" y="18" width="204" height="44" rx="10" fill="{t['painel']}" stroke="{t['borda']}"/>
+<path d="M92 61.5 L104 76 L112 61.5" fill="{t['painel']}" stroke="{t['borda']}"/><path d="M93 60 H111" stroke="{t['painel']}" stroke-width="3"/>
+<text x="40" y="46" class="m fg" font-size="15" clip-path="url(#digita)">bora codar? ✨</text>
+<g class="boneco" shape-rendering="crispEdges"><g fill="{t['laranja']}">{"".join(corpo)}{pes}</g><g class="olho" fill="{t['disco']}">{"".join(olhos)}</g></g>
+<path class="brilho" d="M206 96 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" fill="{t['laranja']}"/>
+<text x="270" y="44" class="s fg" font-size="24" font-weight="700">Claude <tspan class="mut" font-size="15" font-weight="400">· meu par de programação</tspan></text>
+{blocos}
+<text x="270" y="184" class="m mut" font-size="12">// este perfil foi escrito a quatro mãos (e alguns milhares de tokens)</text>
+</svg>"""
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -407,7 +494,7 @@ def main():
     r = resumir(dados_github(), dados_wakatime())
     for tema, t in TEMAS.items():
         artes = {"intro": svg_intro(r, t), "home-broker": svg_broker(r, t),
-                 "codigo": svg_codigo(r, t), "album": svg_album(r, t)}
+                 "codigo": svg_codigo(r, t), "album": svg_album(r, t), "claude": svg_claude(r, t)}
         artes.update({nome: svg_secao(*dados, t) for nome, dados in SECOES.items()})
         artes.update({f"botao-{nome}": svg_botao(rot, t) for nome, rot in BOTOES.items()})
         for nome, svg in artes.items():
