@@ -615,8 +615,8 @@ def svg_claude(r, t):
     anim = (
         ".boneco{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}"
         ".olho{transform-box:fill-box;transform-origin:center;animation:pisca 4s infinite}@keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}"
-        f".l{{opacity:0;animation:surge .35s ease-out forwards}}@keyframes surge{{from{{opacity:0;transform:translateY(4px)}}to{{opacity:1;transform:none}}}}"
-        f".cur{{opacity:0;animation:surge .1s {atraso:.2f}s forwards,c 1.1s {atraso + .1:.2f}s steps(1) infinite}}@keyframes c{{50%{{fill-opacity:0}}}}"
+        f".l{{animation:surge .35s ease-out both}}@keyframes surge{{from{{opacity:0;transform:translateY(4px)}}to{{opacity:1;transform:none}}}}"
+        f".cur{{animation:surge .1s {atraso:.2f}s both,c 1.1s {atraso + .1:.2f}s steps(1) infinite}}@keyframes c{{50%{{fill-opacity:0}}}}"
         ".fumaca{animation:fum 2.6s ease-out infinite;opacity:0}.f2{animation-delay:1.3s}@keyframes fum{0%{opacity:0;transform:translateY(4px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}"
     )
     if estado == "dormindo":
