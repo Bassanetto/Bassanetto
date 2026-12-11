@@ -24,6 +24,7 @@ const MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation M
 // ------------------------------------------------------------ Spotify
 
 let token = { valor: null, expira: 0 };
+let refreshAtual = SPOTIFY_REFRESH_TOKEN; // o Spotify pode trocar o refresh token a cada renovação
 
 async function accessToken() {
   if (token.valor && Date.now() < token.expira - 60_000) return token.valor;
@@ -33,11 +34,12 @@ async function accessToken() {
       Authorization: "Basic " + Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString("base64"),
       "Content-Type": "application/x-www-form-urlencoded",
     },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: SPOTIFY_REFRESH_TOKEN }),
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshAtual }),
   });
   if (!r.ok) throw new Error(`token: ${r.status} ${await r.text()}`);
   const j = await r.json();
   token = { valor: j.access_token, expira: Date.now() + j.expires_in * 1000 };
+  if (j.refresh_token) refreshAtual = j.refresh_token;
   return token.valor;
 }
 

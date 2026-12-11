@@ -10,17 +10,49 @@ const PORTA = 8888;
 const REDIRECT = `http://127.0.0.1:${PORTA}/callback`;
 const ESCOPOS = "user-read-currently-playing user-read-recently-played";
 
-function perguntar(texto, oculto = false) {
+function perguntar(texto) {
   return new Promise((ok) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    if (oculto) {
-      rl._writeToOutput = (s) => rl.output.write(s.includes(texto) ? s : "*");
-    }
     rl.question(texto, (r) => {
       rl.close();
-      if (oculto) process.stdout.write("\n");
       ok(r.trim());
     });
+  });
+}
+
+// Lê sem eco: cada caractere (inclusive colado) vira um "*" na tela.
+function perguntarOculto(texto) {
+  if (!process.stdin.isTTY) return perguntar(texto);
+  return new Promise((ok) => {
+    let valor = "";
+    process.stdout.write(texto);
+    process.stdin.setRawMode(true);
+    process.stdin.setEncoding("utf8");
+    process.stdin.resume();
+    const aoDigitar = (chunk) => {
+      for (const ch of chunk) {
+        if (ch === "\r" || ch === "\n") {
+          process.stdin.setRawMode(false);
+          process.stdin.pause();
+          process.stdin.off("data", aoDigitar);
+          process.stdout.write("\n");
+          return ok(valor.trim());
+        }
+        if (ch === "\u0003") process.exit(130); // Ctrl+C
+        if (ch === "\u007f" || ch === "\b") {
+          if (valor) {
+            valor = valor.slice(0, -1);
+            process.stdout.write("\b \b");
+          }
+          continue;
+        }
+        if (ch >= " ") {
+          valor += ch;
+          process.stdout.write("*");
+        }
+      }
+    };
+    process.stdin.on("data", aoDigitar);
   });
 }
 
@@ -47,7 +79,7 @@ function esperarCodigo() {
 (async () => {
   console.log("\n🎧 Autorização do card do Spotify\n");
   const id = process.env.SPOTIFY_CLIENT_ID || (await perguntar("Client ID: "));
-  const secret = process.env.SPOTIFY_CLIENT_SECRET || (await perguntar("Client Secret: ", true));
+  const secret = process.env.SPOTIFY_CLIENT_SECRET || (await perguntarOculto("Client Secret: "));
 
   const auth = new URL("https://accounts.spotify.com/authorize");
   auth.search = new URLSearchParams({ client_id: id, response_type: "code", redirect_uri: REDIRECT, scope: ESCOPOS }).toString();
@@ -73,7 +105,9 @@ function esperarCodigo() {
   console.log("✔ Autorizado. Salvando as variáveis no Railway…");
   const win = process.platform === "win32";
   const args = ["variables", "--set", `SPOTIFY_CLIENT_ID=${id}`, "--set", `SPOTIFY_CLIENT_SECRET=${secret}`, "--set", `SPOTIFY_REFRESH_TOKEN=${refresh_token}`];
-  const res = spawnSync("railway", win ? args.map((a) => `"${a}"`) : args, { shell: win, stdio: ["inherit", "ignore", "inherit"] });
+  const res = win
+    ? spawnSync(["railway", ...args.map((a) => `"${a}"`)].join(" "), { shell: true, stdio: ["inherit", "ignore", "inherit"] })
+    : spawnSync("railway", args, { stdio: ["inherit", "ignore", "inherit"] });
   if (res.status === 0) {
     console.log("✔ Variáveis salvas no Railway. O serviço vai reiniciar sozinho em alguns segundos.\n");
   } else {
