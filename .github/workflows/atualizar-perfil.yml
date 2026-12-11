@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - scripts/gerar_perfil.py
+      - dados/claude.json
 
 permissions:
   contents: write
