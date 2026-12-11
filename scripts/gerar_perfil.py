@@ -161,7 +161,7 @@ def resumir(gh, wk):
         outros=max(0.0, 100 - sum(p for _, _, p in top)), horas_total=wk["segundos"],
         editor=wk["editores"][0] if wk["editores"] else ("VS Code", 0),
         claude_seg=next((s for n, s in wk["editores"] if n == "Claude Code"), 0),
-        modelos=wk["modelos"], claude=dados_claude(),
+        modelos=wk["modelos"], claude=dados_claude(), cc=dados_claude_code(), dias_lista=gh["dias"],
         anos=(date.today() - CARREIRA_DESDE).days // 365,
     )
 
@@ -437,63 +437,217 @@ SPRITE = [  # Claudinho em pixel art (e = olho)
     "###########",
     ".#########.",
 ]
-PES = [3, 5, 7, 9]
+CICLO = 14  # segundos do ciclo de ações (aceno, digitação, caça ao bug)
 
 
-def claudinho(ox, oy, p, t):
+def compacto(n):
+    for lim, suf in ((1e9, " bi"), (1e6, " mi"), (1e3, " mil")):
+        if n >= lim:
+            return f"{n/lim:.1f}".replace(".", ",").replace(",0", "") + suf
+    return str(int(n))
+
+
+def dados_claude_code():
+    caminho = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dados", "claude.json")
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            return json.load(f)
+    except OSError:
+        return None
+
+
+def estado_claudinho(r):
+    ultimo = max((d for d, c in r["dias_lista"] if c > 0), default=None)
+    if ultimo is None or (r["hoje"] - ultimo).days >= 3:
+        return "dormindo"
+    if (r["hoje"] - r["melhor"][0]).days <= 7:
+        return "festa"
+    return "feliz"
+
+
+def claudinho(ox, oy, p, t, estado):
     corpo, olhos = [], []
     for lin, linha in enumerate(SPRITE):
         for col, ch in enumerate(linha):
             x, y = ox + col * p, oy + lin * p
-            (olhos if ch == "e" else corpo if ch == "#" else []).append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
-    pes = "".join(f'<rect class="pe{i % 2}" x="{ox + (c - 1) * p}" y="{oy + len(SPRITE) * p}" width="{p}" height="{p}"/>'
-                  for i, c in enumerate(PES))
-    return (f'<g class="boneco" shape-rendering="crispEdges"><g fill="{t["laranja"]}">{"".join(corpo)}{pes}</g>'
-            f'<g class="olhar"><g class="olho" fill="{t["disco"]}">{"".join(olhos)}</g></g></g>')
+            if ch == "#":
+                corpo.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+            elif ch == "e":
+                if estado == "dormindo":  # olhos fechados: só um tracinho
+                    corpo.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+                    if lin == 3:
+                        olhos.append(f'<rect x="{x - 2}" y="{y + 3}" width="{p + 4}" height="3"/>')
+                else:
+                    olhos.append(f'<rect x="{x}" y="{y}" width="{p}" height="{p}"/>')
+    classe_olho = "" if estado == "dormindo" else ' class="olho"'
+    return (f'<g class="pulo"><g class="boneco" shape-rendering="crispEdges"><g fill="{t["laranja"]}">{"".join(corpo)}</g>'
+            f'<g class="olhar"><g{classe_olho} fill="{t["disco"]}">{"".join(olhos)}</g></g></g></g>')
+
+
+def extras_claudinho(t, estado, topo, coruja):
+    ox = 650
+    partes = []
+    if coruja:  # caneca de café no parapeito, com fumacinha
+        partes.append(
+            f'<g shape-rendering="crispEdges"><rect x="604" y="{topo-18}" width="22" height="18" fill="{t["fg"]}"/>'
+            f'<rect x="608" y="{topo-14}" width="14" height="4" fill="{t["laranja"]}"/>'
+            f'<rect x="626" y="{topo-14}" width="6" height="3" fill="{t["fg"]}"/><rect x="629" y="{topo-14}" width="3" height="9" fill="{t["fg"]}"/>'
+            f'<rect x="626" y="{topo-8}" width="6" height="3" fill="{t["fg"]}"/></g>'
+            f'<path class="fumaca" d="M610 {topo-24} q4 -6 0 -12 q-4 -6 0 -12" fill="none" stroke="{t["mut"]}" stroke-width="2" stroke-linecap="round"/>'
+            f'<path class="fumaca f2" d="M619 {topo-24} q4 -6 0 -12 q-4 -6 0 -12" fill="none" stroke="{t["mut"]}" stroke-width="2" stroke-linecap="round"/>')
+    if estado == "dormindo":
+        partes.append("".join(
+            f'<text x="{ox + 112 + i*12}" y="{topo - 40 - i*12}" class="m mut zz" font-size="{12 + i*3}" style="animation-delay:{i*0.8}s">z</text>'
+            for i in range(3)))
+    else:
+        # bugzinho andando pela borda até ser pego
+        partes.append(
+            f'<g class="bug" shape-rendering="crispEdges" fill="{t["verde"]}">'
+            f'<rect x="778" y="{topo-12}" width="8" height="4"/><rect x="774" y="{topo-8}" width="16" height="4"/>'
+            f'<rect x="774" y="{topo-4}" width="4" height="4"/><rect x="786" y="{topo-4}" width="4" height="4"/>'
+            f'<rect x="776" y="{topo-14}" width="2" height="2"/><rect x="786" y="{topo-14}" width="2" height="2"/></g>'
+            f'<text x="770" y="{topo-26}" class="s pego" font-size="14" font-weight="700" fill="{t["verde"]}">✓ bug!</text>')
+    if estado == "festa":
+        cores = [t["laranja"], t["capa2"], t["verde"], t["ent"]]
+        partes.append("".join(
+            f'<rect class="confete" x="{ox - 20 + (i*37) % 150}" y="{topo - 80}" width="5" height="5" fill="{cores[i % 4]}" '
+            f'style="animation-delay:{(i*0.37) % 2.4:.2f}s"/>' for i in range(14)))
+    return "".join(partes)
+
+
+def maos(t, topo, estado):
+    cls = ("", "") if estado == "dormindo" else (' class="mao m1"', ' class="mao m2"')
+    return (f'<g class="pulo"><g fill="{t["laranja"]}" shape-rendering="crispEdges">'
+            f'<rect{cls[0]} x="660" y="{topo-4}" width="20" height="9"/><rect{cls[1]} x="740" y="{topo-4}" width="20" height="9"/></g></g>')
 
 
 def svg_claude(r, t):
-    h, m = int(r["claude_seg"] // 3600), int(r["claude_seg"] % 3600 // 60)
-    modelo, mpct = (r["modelos"][0] if r["modelos"] else ("Claude", 100))
+    cc = r["cc"] or {}
+    estado = estado_claudinho(r)
     cl = r["claude"]
     commits = cl["commits"] if cl["commits"] is not None else "vários"
-    desde = f'{MESES[cl["desde"].month - 1].lower()}/{cl["desde"].year}' if cl["desde"] else "agora"
+    desde_iso = cc.get("desde")
+    desde = date.fromisoformat(desde_iso) if desde_iso else cl["desde"]
+    desde_txt = f'{MESES[desde.month - 1].lower()}/{desde.year}' if desde else "agora"
+
+    horas_dia = cc.get("horas_do_dia") or [0] * 24
+    pico = max(range(24), key=lambda h: horas_dia[h]) if any(horas_dia) else 22
+    coruja = pico >= 20 or pico <= 3
+    modelos = cc.get("modelos") or {m: p for m, p in r["modelos"]}
+    total_mod = sum(modelos.values()) or 1
+    ferr = cc.get("ferramentas") or {}
+    fav, fav_n = next(iter(ferr.items()), ("terminal", 0))
 
     ok = f'<tspan fill="{t["verde"]}">✓</tspan>'
     seta = '<tspan class="mut">  ⎿ </tspan>'
     voce = lambda s: f'<tspan class="lar" font-weight="700">&gt; </tspan><tspan class="fg">{s}</tspan>'
     claude = lambda s: f'<tspan class="lar">● </tspan><tspan class="fg">{s}</tspan>'
-    linhas = [
-        voce("bora deixar meu README do GitHub mais bonito?"),
-        claude("Bora! Li seu LinkedIn, testei cada widget e desenhei tudo do zero."),
-        f'{seta}{ok}<tspan class="mut"> {r["artes"]} artes geradas, em tema claro e escuro</tspan>',
-        f'{seta}{ok}<tspan class="mut"> {commits} commits coautorados no GitHub</tspan>',
-        f'{seta}{ok}<tspan class="mut"> {h}h{m:02d} de Claude Code lado a lado · {mpct:.0f}% {escape(modelo)}</tspan>',
-        f'{seta}{ok}<tspan class="mut"> parceria desde {desde}</tspan>',
-        "",
-        voce("e agora?"),
-        claude("Agora é só codar. Eu fico aqui em cima, de olho. 👀"),
-    ]
-    y0, lh, topo = 150, 23, 82
-    corpo = "".join(f'<text x="28" y="{y0 + i*lh}" class="m l" style="animation-delay:{0.4 + i*0.45:.2f}s" xml:space="preserve">{l}</text>'
-                    for i, l in enumerate(linhas) if l)
-    yc = y0 + (len(linhas) - 1) * lh
-    altura = yc + 40
+
+    topo, lh = 96, 22
+    y = topo + 60
+    blocos, atraso = [], 0.4
+
+    def linha(conteudo):
+        nonlocal y, atraso
+        blocos.append(f'<text x="28" y="{y}" class="m l" font-size="13" style="animation-delay:{atraso:.2f}s" xml:space="preserve">{conteudo}</text>')
+        y += lh
+        atraso += 0.4
+
+    linha(voce("bora deixar meu README do GitHub mais bonito?"))
+    linha(claude("Bora! Li seu LinkedIn, testei cada widget e desenhei tudo do zero."))
+    linha(f'{seta}{ok}<tspan class="mut"> {r["artes"]} artes geradas · {commits} commits coautorados · juntos desde {desde_txt}</tspan>')
+    y += 10
+    linha(voce("/stats"))
+
+    # ---- painel /stats
+    py = y - 6
+    painel = [f'<g class="l" style="animation-delay:{atraso:.2f}s">',
+              f'<rect x="28" y="{py}" width="764" height="196" rx="6" fill="none" stroke="{t["borda"]}" stroke-dasharray="3 3"/>']
+    tiles = [(f'{cc.get("horas_ativas", r["claude_seg"]/3600):.0f} h', "juntos no Claude Code"),
+             (str(cc.get("sessoes", "—")), "sessões"),
+             (compacto(cc["respostas"]) if cc else "—", "respostas"),
+             (compacto(cc["tokens_gerados"]) if cc else "—", "tokens gerados")]
+    for i, (v, rot) in enumerate(tiles):
+        x = 44 + i * 186
+        painel.append(f'<text x="{x}" y="{py+40}" class="s lar" font-size="26" font-weight="600">{v}</text>'
+                      f'<text x="{x}" y="{py+60}" class="s mut" font-size="12">{rot}</text>')
+    painel.append(f'<line x1="44" y1="{py+78}" x2="776" y2="{py+78}" stroke="{t["linha"]}"/>')
+
+    # horário favorito: 24 barrinhas
+    hy = py + 100
+    painel.append(f'<text x="44" y="{hy}" class="m mut" font-size="11" letter-spacing="1">HORÁRIO FAVORITO · <tspan class="lar">{pico}h</tspan>{" · CORUJA 🦉" if coruja else ""}</text>')
+    mx = max(horas_dia) or 1
+    for h, v in enumerate(horas_dia):
+        alt = max(2, 54 * v / mx)
+        cor = t["laranja"] if h == pico else t["laranja"]
+        op = 1 if h == pico else 0.25 + 0.5 * v / mx
+        painel.append(f'<rect x="{44 + h*15}" y="{hy + 66 - alt:.0f}" width="11" height="{alt:.0f}" rx="2" fill="{cor}" opacity="{op:.2f}"/>')
+    painel.append("".join(f'<text x="{44 + h*15}" y="{hy+82}" class="m mut" font-size="10">{h}h</text>' for h in (0, 6, 12, 18)))
+
+    # modelos e ferramenta favorita
+    mxo = 440
+    painel.append(f'<text x="{mxo}" y="{hy}" class="m mut" font-size="11" letter-spacing="1">MODELOS</text>')
+    cores = [t["laranja"], t["capa2"], t["mut"], t["ent"]]
+    x, legenda = mxo, []
+    for i, (nome, n) in enumerate(list(modelos.items())[:4]):
+        w = 336 * n / total_mod
+        painel.append(f'<rect x="{x:.1f}" y="{hy+12}" width="{max(w, 2):.1f}" height="10" fill="{cores[i]}"/>')
+        legenda.append(f'<tspan fill="{cores[i]}">■</tspan><tspan class="mut"> {escape(nome)} {100*n/total_mod:.0f}%   </tspan>')
+        x += w
+    painel.append(f'<text x="{mxo}" y="{hy+40}" class="s" font-size="12">{"".join(legenda)}</text>')
+    painel.append(f'<text x="{mxo}" y="{hy+64}" class="s fg" font-size="13">Ferramenta favorita: <tspan class="lar" font-weight="600">{escape(fav)}</tspan><tspan class="mut"> · {compacto(fav_n)} usos</tspan></text>')
+    if cc:
+        painel.append(f'<text x="{mxo}" y="{hy+84}" class="s mut" font-size="12">{milhar(cc["arquivos_editados"])} arquivos editados · {cc["dias_ativos"]} dias juntos · {cc["sequencia_dias"]} seguidos</text>')
+    painel.append("</g>")
+    y = py + 196 + 28
+    atraso += 0.6
+
+    humor = {"dormindo": "Zzz… (você sumiu uns dias. Bora voltar a codar?)",
+             "festa": "Agora é festa: dia recorde essa semana! 🎉 Sigo aqui em cima, de olho.",
+             "feliz": "Agora é só codar. Eu fico aqui em cima, de olho. 👀"}[estado]
+    linha(voce("e agora?"))
+    linha(claude(humor))
+    yc = y - lh
+    altura = y + 4
+    texto_final = "● " + humor
+
+    t_ciclo = CICLO
+    anim = (
+        ".boneco{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}"
+        ".olho{transform-box:fill-box;transform-origin:center;animation:pisca 4s infinite}@keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}"
+        f".l{{opacity:0;animation:surge .35s ease-out forwards}}@keyframes surge{{from{{opacity:0;transform:translateY(4px)}}to{{opacity:1;transform:none}}}}"
+        f".cur{{opacity:0;animation:surge .1s {atraso:.2f}s forwards,c 1.1s {atraso + .1:.2f}s steps(1) infinite}}@keyframes c{{50%{{fill-opacity:0}}}}"
+        ".fumaca{animation:fum 2.6s ease-out infinite;opacity:0}.f2{animation-delay:1.3s}@keyframes fum{0%{opacity:0;transform:translateY(4px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}"
+    )
+    if estado == "dormindo":
+        anim += ".zz{opacity:0;animation:zz 2.4s ease-out infinite}@keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-14px)}}"
+    else:
+        anim += (
+            f".olhar{{animation:olha {t_ciclo}s steps(1) infinite}}@keyframes olha{{0%,40%{{transform:translateX(0)}}42%,66%{{transform:translateX(7px)}}68%,100%{{transform:translateX(0)}}}}"
+            f".pulo{{animation:pulo {t_ciclo}s ease-in-out infinite}}@keyframes pulo{{0%,62%,100%{{transform:translateY(0)}}66%{{transform:translateY(-18px)}}70%{{transform:translateY(0)}}}}"
+            f".bug{{animation:bug {t_ciclo}s linear infinite}}@keyframes bug{{0%{{transform:translateX(60px);opacity:1}}64%{{transform:translateX(0);opacity:1}}66%,100%{{transform:translateX(0);opacity:0}}}}"
+            f".pego{{opacity:0;animation:pego {t_ciclo}s ease-out infinite}}@keyframes pego{{0%,65%{{opacity:0;transform:translateY(0)}}68%{{opacity:1}}82%,100%{{opacity:0;transform:translateY(-10px)}}}}"
+            ".mao{transform-box:fill-box}"
+            ".m2{animation:acena .45s ease-in-out 0s 4,digita .22s 1.8s 18 alternate}"
+            ".m1{animation:digita .22s 1.91s 18 alternate}"
+            "@keyframes acena{50%{transform:translateY(-16px) rotate(-12deg)}}@keyframes digita{to{transform:translateY(-5px)}}"
+        )
+        if estado == "festa":
+            anim += ".confete{opacity:0;animation:cai 2.4s linear infinite}@keyframes cai{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(70px) rotate(220deg)}}"
+
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="820" height="{altura}" viewBox="0 0 820 {altura}">
-<defs>{estilo_base(t, ".boneco{animation:pula 2.4s ease-in-out infinite}@keyframes pula{0%,100%{transform:translateY(0)}40%,60%{transform:translateY(-7px)}}"
-             ".olho{transform-box:fill-box;transform-origin:center;animation:pisca 4s infinite}@keyframes pisca{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.15)}}"
-             ".olhar{animation:olha 7s steps(1) infinite}@keyframes olha{0%,60%{transform:translateX(0)}62%,78%{transform:translateX(-8px)}80%,100%{transform:translateX(0)}}"
-             ".pe0{animation:anda .6s steps(1) infinite}.pe1{animation:anda .6s steps(1) infinite reverse}@keyframes anda{50%{transform:translateY(-3px)}}"
-             ".l{opacity:0;animation:surge .35s ease-out forwards}@keyframes surge{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}"
-             f".cur{{opacity:0;animation:surge .1s {0.4 + len(linhas)*0.45:.2f}s forwards,c 1.1s {0.5 + len(linhas)*0.45:.2f}s steps(1) infinite}}@keyframes c{{50%{{fill-opacity:0}}}}")}</defs>
-{claudinho(650, topo - 46, 10, t)}
+<defs>{estilo_base(t, anim)}</defs>
+{claudinho(650, topo - 46, 10, t, estado)}
 <rect x=".5" y="{topo}.5" width="819" height="{altura - topo - 1}" rx="8" fill="{t['painel']}" stroke="{t['borda']}"/>
-<g fill="{t['laranja']}" shape-rendering="crispEdges" class="maos"><rect x="660" y="{topo - 4}" width="20" height="9"/><rect x="740" y="{topo - 4}" width="20" height="9"/></g>
+{maos(t, topo, estado)}
+{extras_claudinho(t, estado, topo, coruja)}
 <path d="M.5 {topo + 36}.5h819" stroke="{t['borda']}"/>
 <text x="20" y="{topo + 23}" class="s fg" font-size="13"><tspan class="lar" font-size="15">✻</tspan>  <tspan font-weight="600">Claude Code</tspan><tspan class="mut">  ·  sessão: README do perfil</tspan></text>
-<text x="800" y="{topo + 23}" text-anchor="end" class="m mut" font-size="11">{escape(modelo.lower())} · ~/Bassanetto</text>
-<g font-size="13">{corpo}</g>
-<rect x="{28 + 7.8*len("● Agora é só codar. Eu fico aqui em cima, de olho. 👀") + 14:.0f}" y="{yc - 12}" width="8" height="15" fill="{t['laranja']}" class="cur"/>
+<text x="800" y="{topo + 23}" text-anchor="end" class="m mut" font-size="11">todas as contas · ~/Bassanetto</text>
+{"".join(blocos[:4])}
+{"".join(painel)}
+{"".join(blocos[4:])}
+<rect x="{28 + 7.8*len(texto_final) + 16:.0f}" y="{yc - 12}" width="8" height="15" fill="{t['laranja']}" class="cur"/>
 </svg>"""
 
 

@@ -1,0 +1,51 @@
+{
+  "atualizado": "2026-12-11T18:40-03:00",
+  "desde": "2026-07-11",
+  "sessoes": 14,
+  "respostas": 29434,
+  "horas_ativas": 87.7,
+  "dias_ativos": 36,
+  "sequencia_dias": 13,
+  "tokens_gerados": 30378165,
+  "tokens_total": 9525759557,
+  "arquivos_editados": 1704,
+  "modelos": {
+    "Opus 5.5": 26049,
+    "Opus 4.8": 3192,
+    "Haiku 5.5": 181
+  },
+  "ferramentas": {
+    "terminal": 6744,
+    "navegador": 4177,
+    "edição de arquivos": 1704,
+    "conectores": 622,
+    "leitura de arquivos": 448,
+    "pesquisa na web": 160
+  },
+  "horas_do_dia": [
+    3564,
+    3524,
+    3177,
+    2145,
+    298,
+    1,
+    31,
+    0,
+    0,
+    0,
+    236,
+    2327,
+    1978,
+    1959,
+    1007,
+    419,
+    949,
+    1188,
+    1949,
+    3410,
+    3624,
+    5531,
+    5576,
+    4283
+  ]
+}
