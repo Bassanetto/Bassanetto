@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="86" viewBox="0 0 820 86">
+<defs><style>.s{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace}.fg{fill:#1f2328}.mut{fill:#59636e}.lar{fill:#d97000}@media (prefers-reduced-motion:reduce){*{animation:none!important}}.bar{transform-box:fill-box;transform-origin:top;animation:b .6s ease-out both}@keyframes b{from{transform:scaleY(0)}}</style></defs>
+<rect x="2" y="4" width="3" height="74" rx="1.5" fill="#d97000" class="bar"/>
+<text x="18" y="18" class="m" font-size="11" letter-spacing="1"><tspan class="lar" font-weight="700">04</tspan><tspan class="mut"> / CONTATO</tspan></text>
+<text x="17" y="46" class="s fg" font-size="22" font-weight="600">Bora conversar</text>
+<line x1="195" y1="39" x2="812" y2="39" stroke="#d1d9e0"/>
+<text x="18" y="70" class="s mut" font-size="14">Me chama em qualquer um desses.</text>
+</svg>

@@ -1,0 +1,35 @@
+name: Atualizar artes do perfil
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # todo dia às 06h (horário de Brasília)
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/gerar_perfil.py
+
+permissions:
+  contents: write
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar SVGs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/gerar_perfil.py assets/perfil
+
+      - name: Commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add assets/perfil
+          git diff --cached --quiet || git commit -m "Atualiza artes do perfil"
+          git push
