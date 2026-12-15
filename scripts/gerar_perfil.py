@@ -201,7 +201,7 @@ def svg_broker(r, t):
         f'<text x="{pts[i][0]:.0f}" y="252" text-anchor="{"start" if i == 0 else "end" if i == idx[-1] else "middle"}">{rot(i)}</text>'
         for i in idx)
 
-    barras, y = [], 112
+    barras, y = [], 160
     itens = [(n, p, COR_LINGUAGEM.get(n, t["mut"])) for n, _, p in r["top"]] + [("Outros", r["outros"], t["mut"])]
     for nome, p, cor in itens:
         barras.append(
@@ -217,10 +217,37 @@ def svg_broker(r, t):
              f'{r["repos"]} REPOS   ·   50+ MICROSSERVIÇOS   ·   .NET · ANGULAR · AWS · DOCKER   ·   </tspan>')
 
     num = milhar(r["total"])
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300">
+
+    # saldo: tudo desde 2021, e quanto ele rendeu nos últimos 12 meses
+    saldo = r["total_carreira"]
+    antes = max(saldo - r["total"], 1)
+    rend = 100 * r["total"] / antes
+    saldo_txt = milhar(saldo)
+
+    # indicadores do pregão (últimos 12 meses fechados + mês atual)
+    ult12 = vals[-12:]
+    d_melhor, c_melhor = r["melhor"]
+    ano = [c for d, c in r["dias_lista"] if d > r["hoje"] - timedelta(days=365)]
+    maior = seq = 0
+    for c in ano:
+        seq = seq + 1 if c else 0
+        maior = max(maior, seq)
+    indicadores = [
+        ("MÁX. MENSAL", milhar(max(ult12))),
+        ("MÉDIA/MÊS", milhar(round(sum(ult12) / len(ult12)))),
+        ("MELHOR DIA", f"{c_melhor} · {d_melhor.day:02d}/{d_melhor.month:02d}"),
+        ("DIAS NO VERDE", f"{sum(1 for c in ano if c)}/{len(ano)}"),
+        ("SEQUÊNCIA", f"{r['sequencia']} dias") if r["sequencia"] else ("MAIOR SEQUÊNCIA", f"{maior} dias"),
+    ]
+    pregao = "".join(
+        f'<text x="{8 + i*96}" y="284" class="m mut" font-size="9.5" letter-spacing=".5">{rot_}</text>'
+        f'<text x="{8 + i*96}" y="302" class="m fg" font-size="13" font-weight="600">{val}</text>'
+        for i, (rot_, val) in enumerate(indicadores))
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="820" height="350" viewBox="0 0 820 350">
 <defs>
 <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{t['laranja']}" stop-opacity=".35"/><stop offset="1" stop-color="{t['laranja']}" stop-opacity="0"/></linearGradient>
-<clipPath id="fita"><rect x="0" y="272" width="820" height="28"/></clipPath>
+<clipPath id="fita"><rect x="0" y="322" width="820" height="28"/></clipPath>
 {estilo_base(t, ".linha{stroke-dasharray:1200;animation:d 2.2s ease-out forwards}@keyframes d{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}"
              ".pulso{animation:p 1.6s infinite}@keyframes p{50%{opacity:.15}}"
              ".fita{transform-box:fill-box;animation:f 40s linear infinite}@keyframes f{to{transform:translateX(-50%)}}")}
@@ -237,9 +264,16 @@ def svg_broker(r, t):
 <circle cx="{lx:.0f}" cy="{ly:.0f}" r="4.5" fill="{t['laranja']}"/><circle cx="{lx:.0f}" cy="{ly:.0f}" r="10" fill="{t['laranja']}" opacity=".3" class="pulso"/>
 <text x="{lx-10:.0f}" y="{ly+18:.0f}" text-anchor="end" class="m lar" font-size="11">{vals[-1]}</text>
 <g class="m mut" font-size="10">{rotulos}</g>
-<text x="540" y="78" class="s mut" font-size="11" font-weight="600" letter-spacing="1">CARTEIRA · {horas(r["horas_total"])} h DE CÓDIGO</text>
+<text x="540" y="22" class="s mut" font-size="11" font-weight="600" letter-spacing="1">SALDO · DESDE {CARREIRA_DESDE.year}</text>
+<text x="540" y="64" class="s fg" font-size="34" font-weight="600">{saldo_txt}</text>
+<text x="{550 + 20*len(saldo_txt)}" y="64" class="s mut" font-size="13">contribuições</text>
+<text x="540" y="88" class="m" font-size="13" fill="{t['verde']}">▲ +{pct(rend)} em 12 meses</text>
+<line x1="540" y1="106" x2="812" y2="106" stroke="{t['linha']}"/>
+<text x="540" y="128" class="s mut" font-size="11" font-weight="600" letter-spacing="1">CARTEIRA · {horas(r["horas_total"])} h DE CÓDIGO</text>
 {"".join(barras)}
-<g clip-path="url(#fita)"><g class="fita m" font-size="11"><text x="0" y="292">{fita}{fita}</text></g></g>
+<line x1="8" y1="266" x2="470" y2="266" stroke="{t['linha']}"/>
+{pregao}
+<g clip-path="url(#fita)"><g class="fita m" font-size="11"><text x="0" y="342">{fita}{fita}</text></g></g>
 </svg>'''
 
 

@@ -24,7 +24,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/perfil/home-broker-dark.svg">
-  <img src="assets/perfil/home-broker-light.svg" width="100%" alt="Contribuições do último ano e horas por linguagem no estilo home broker">
+  <img src="assets/perfil/home-broker-light.svg" width="100%" alt="Contribuições do último ano, saldo total desde 2021, indicadores do pregão e horas por linguagem no estilo home broker">
 </picture>
 
 <br/>
