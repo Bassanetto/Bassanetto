@@ -1,29 +1,29 @@
 {
-  "atualizado": "2026-12-15T23:30-03:00",
+  "atualizado": "2026-12-16T23:55-03:00",
   "desde": "2026-07-11",
   "sessoes": 14,
-  "respostas": 34573,
-  "horas_ativas": 103.5,
-  "dias_ativos": 39,
-  "sequencia_dias": 1,
-  "tokens_gerados": 34776351,
-  "tokens_total": 10790344811,
+  "respostas": 34909,
+  "horas_ativas": 104.6,
+  "dias_ativos": 40,
+  "sequencia_dias": 2,
+  "tokens_gerados": 34964016,
+  "tokens_total": 10867570600,
   "arquivos_editados": 1740,
   "modelos": {
-    "Opus 5.5": 31188,
+    "Opus 5.5": 31524,
     "Opus 4.8": 3192,
     "Haiku 5.5": 181
   },
   "ferramentas": {
-    "terminal": 8293,
-    "navegador": 4512,
+    "terminal": 8402,
+    "navegador": 4559,
     "edição de arquivos": 1740,
-    "conectores": 925,
+    "conectores": 929,
     "leitura de arquivos": 481,
     "pesquisa na web": 190
   },
   "horas_do_dia": [
-    3564,
+    3795,
     3524,
     3177,
     2145,
@@ -46,6 +46,6 @@
     4673,
     7176,
     6127,
-    4892
+    5187
   ]
 }
